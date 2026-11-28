@@ -271,6 +271,21 @@ html[lang=en] .hanko{--hr:-6deg;aspect-ratio:auto;width:clamp(118px,min(34vw,22v
   #leftCol{max-width:420px}
   #bottom{left:50%;right:auto;transform:translateX(-50%);width:min(760px,100%)}
 }
+
+/* 2026-11-28 背の低い画面（X のアプリの中）で広告を出す時だけ横丁が html に tm-adlift を付ける。辞令・点数・ボタンを詰めて広告の場所を作る */
+html.tm-adlift #vResult{padding-top:max(46px,calc(env(safe-area-inset-top) + 42px));padding-bottom:calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px) + 6px)}
+html.tm-adlift .rGrid{gap:6px}
+html.tm-adlift .order{padding:12px 16px}
+html.tm-adlift .order .oh{font-size:24px}
+html.tm-adlift .order .to{margin-top:2px}
+html.tm-adlift .order .pos{font-size:19px;margin:2px 0}
+html.tm-adlift .order .dt{margin-top:0}
+html.tm-adlift .hanko{width:64px;border-width:4px}
+html.tm-adlift .score{padding:6px 12px;gap:2px 12px}
+html.tm-adlift .score .dan b{font-size:30px}
+html.tm-adlift #vResult .row .btn{min-height:44px;font-size:16px}
+html.tm-adlift #vResult .btn.red{min-height:48px;font-size:18px}
+html.tm-adlift #vResult .btns .row[style]{margin-top:6px!important}
 </style>
 </head>
 <body>
