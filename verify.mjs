@@ -57,7 +57,7 @@ const glVariance = p => p.evaluate(() => {
 // window.open をスタブして押す → 開いたURLを分解して確かめる
 const xStub = async (pg, ns, pub, tag) => {
   await pg.evaluate(() => { window.__opened = []; if (!window.__origOpen) window.__origOpen = window.open; window.open = (...a) => { window.__opened.push(a); return null } })
-  const vis = await pg.evaluate(() => { const b = document.querySelector('#bX'), r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, clip: b.scrollWidth > b.clientWidth + 1, bg: getComputedStyle(b).backgroundColor, label: b.textContent.trim(), svg: !!b.querySelector('svg path') } })
+  const vis = await pg.evaluate(() => { const b = document.querySelector('#bX'), r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, clip: b.scrollWidth > b.clientWidth + 1, bg: getComputedStyle(b).backgroundColor, label: b.getAttribute('aria-label'), svg: !!b.querySelector('svg path') } })
   await pg.click('#bX')
   const r = await pg.evaluate(ns => ({ opened: window.__opened, text: window[ns].xText(), url: window[ns].xUrl() }), ns)
   await pg.evaluate(() => { window.open = window.__origOpen })
@@ -220,7 +220,7 @@ await t('結果画像が 1080x1350 で作れる', async () => {
 })
 await t('保存ボタンでダウンロードが始まる', async () => {
   await p.evaluate(() => sg.dbg.pause(false))
-  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('#bSave')])
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.evaluate(() => sg.saveImage(true))])
   expect(dl.suggestedFilename() === 'sontaku-golf.png', dl.suggestedFilename()); return dl.suggestedFilename()
 })
 await p.screenshot({ path: ROOT + '/shots/result-ja.png' })

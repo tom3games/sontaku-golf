@@ -197,7 +197,10 @@ html[lang=en] .hanko{--hr:-6deg;aspect-ratio:auto;width:clamp(118px,min(34vw,22v
 #vResult .row>.btn.red{flex:1.7}
 .btn.xpost{background:#000;color:#fff;box-shadow:0 5px 0 #3a3a3a,0 10px 18px rgba(0,0,0,.25)}
 .btn.xpost:active{box-shadow:0 1px 0 #3a3a3a}
-.btn.xpost svg.xl{width:20px;height:20px;fill:#fff;stroke:none}
+.btn.xpost svg.xl{width:26px;height:26px;fill:#fff;stroke:none}
+#bX{flex:0 0 auto;width:auto;aspect-ratio:1;padding:0}
+.homeIcon{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:50;width:44px;height:40px;padding:0;border-radius:12px;border:0;background:rgba(20,36,58,.72);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.homeIcon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:400px){#vResult .row .btn{padding:0 10px;gap:6px}}
 
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--paper);color:var(--ink);font-weight:900;padding:10px 18px;border-radius:99px;z-index:70;box-shadow:0 4px 12px rgba(0,0,0,.4);border:3px solid var(--ink)}
@@ -274,9 +277,9 @@ html[lang=en] .hanko{--hr:-6deg;aspect-ratio:auto;width:clamp(118px,min(34vw,22v
 
 /* 2026-11-28 背の低い画面（X のアプリの中）で広告を出す時だけ横丁が html に tm-adlift を付ける。辞令・点数・ボタンを詰めて広告の場所を作る */
 html.tm-adlift #vResult{padding-top:max(46px,calc(env(safe-area-inset-top) + 42px));padding-bottom:calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px) + 6px)}
-html.tm-adlift .rGrid{gap:6px}
-html.tm-adlift .order{padding:12px 16px}
-html.tm-adlift .order .oh{font-size:24px}
+html.tm-adlift .rGrid{gap:4px}
+html.tm-adlift .order{padding:8px 16px}
+html.tm-adlift .order .oh{font-size:22px}
 html.tm-adlift .order .to{margin-top:2px}
 html.tm-adlift .order .pos{font-size:19px;margin:2px 0}
 html.tm-adlift .order .dt{margin-top:0}
@@ -285,7 +288,6 @@ html.tm-adlift .score{padding:6px 12px;gap:2px 12px}
 html.tm-adlift .score .dan b{font-size:30px}
 html.tm-adlift #vResult .row .btn{min-height:44px;font-size:16px}
 html.tm-adlift #vResult .btn.red{min-height:48px;font-size:18px}
-html.tm-adlift #vResult .btns .row[style]{margin-top:6px!important}
 </style>
 </head>
 <body>
@@ -355,6 +357,7 @@ html.tm-adlift #vResult .btns .row[style]{margin-top:6px!important}
 </div>
 
 <main id="vResult" class="view" hidden>
+  <button class="homeIcon" id="bTitle" type="button" data-aria="toTitle"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg></button>
   <div class="rGrid">
     <div class="order" id="order">
       <div class="oh" data-t="order"></div>
@@ -368,8 +371,7 @@ html.tm-adlift #vResult .btns .row[style]{margin-top:6px!important}
       <div class="holes" id="rHoles"></div>
     </div>
     <div class="btns">
-      <div class="row"><button class="btn red" id="bAgain" type="button"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg><span data-t="again"></span></button><button class="btn ghost" id="bTitle" type="button" data-t="toTitle"></button></div>
-      <div class="row" style="margin-top:8px"><button class="btn gold" id="bSave" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span data-t="save"></span></button><button class="btn xpost" id="bX" type="button"><svg class="xl" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg><span data-t="postX"></span></button></div>
+      <div class="row"><button class="btn red" id="bAgain" type="button"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg><span data-t="again"></span></button><button class="btn xpost" id="bX" type="button" data-aria="postX"><svg class="xl" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></button></div>
     </div>
   </div>
 </main>
@@ -398,7 +400,7 @@ html.tm-adlift #vResult .btns .row[style]{margin-top:6px!important}
 </script>
 <script src="data.js?v=3"></script>
 <script src="snd.js?v=3"></script>
-<script type="module" src="game.js?v=3"></script>
+<script type="module" src="game.js?v=4"></script>
 <script src="support.js?v=7" data-ja="ゴルフボール" data-en="a golf ball"></script>
 </body>
 </html>

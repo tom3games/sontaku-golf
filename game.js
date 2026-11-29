@@ -440,6 +440,7 @@ function go(v) {
 function applyLang() {
   document.documentElement.lang = S.lang
   for (const el of $$('[data-t]')) el.innerHTML = T(el.dataset.t)
+  for (const el of $$('[data-aria]')) el.setAttribute('aria-label', T(el.dataset.aria))
   $('#logoMain').innerHTML = S.lang === 'ja' ? '忖度<b>ゴルフ</b>' : 'LET THE<br><b>BOSS WIN</b>'
   $('#langTxt').textContent = S.lang === 'ja' ? 'EN' : 'JA'
   $('#howCtl').innerHTML = isTouch ? T('howSp') + '<br>' + T('howPc') : T('howPc') + '<br>' + T('howSp')
@@ -936,7 +937,6 @@ on('#bStart', () => startGame())
 on('#bHow', () => { Snd.sfx('tap'); go('vHow') })
 on('#bHowBack', () => { Snd.sfx('tap'); go('vTitle') })
 on('#bAgain', () => startGame())
-on('#bSave', () => saveImage(true))
 // Xでポスト: クリックの同期処理内で開く（ポップアップブロック回避）
 const PUB_URL = 'https://tom3games.github.io/sontaku-golf/'
 function xText() { const f = S.final; if (!f) return ''; const [a, b] = danLabel(f); return T('xText').replace('{dan}', a + b).replace('{pos}', S.lang === 'ja' ? f.ord.ja : f.ord.en) }
