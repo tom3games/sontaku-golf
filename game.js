@@ -942,7 +942,6 @@ const PUB_URL = 'https://tom3games.github.io/sontaku-golf/'
 function xText() { const f = S.final; if (!f) return ''; const [a, b] = danLabel(f); return T('xText').replace('{dan}', a + b).replace('{pos}', S.lang === 'ja' ? f.ord.ja : f.ord.en) }
 function xUrl() { return 'https://x.com/intent/post?text=' + encodeURIComponent(xText()) + '&url=' + encodeURIComponent(PUB_URL) }
 on('#bX', () => { window.open(xUrl(), '_blank', 'noopener') })
-on('#bTitle', () => { Snd.sfx('tap'); toTitle() })
 on('#bLang', () => { S.lang = S.lang === 'ja' ? 'en' : 'ja'; store.set('lang', S.lang); applyLang() })
 on('#bMute', () => { Snd.setMute(!Snd.muted); $('#icOn').hidden = Snd.muted; $('#icOff').hidden = !Snd.muted; store.set('mute', Snd.muted ? '1' : '0') })
 function toTitle() {
