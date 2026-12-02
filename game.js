@@ -21,13 +21,16 @@ const CLOCK = 10 // 打つまでの持ち時間
 
 // ---------- 状態
 const S = {
-  lang: store.get('lang', (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en'),
+  // 言語: ?lang=ko などで固定 → 保存値 → 端末の言語（ja→ja、ko→ko、それ以外 en）
+  lang: (l => ['ja', 'en', 'ko'].includes(l) ? l : ['ja', 'en', 'ko'].includes(store.get('lang', '')) ? store.get('lang', '') : (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')((navigator.language || 'ja').toLowerCase()))((new URLSearchParams(location.search).get('lang') || '').slice(0, 2)),
   muted: store.get('mute', '0') === '1',
   view: 'title', phase: 'none', pt: 0, hole: 0, holes: [], plan: [], seed: 1, rng: Math.random, mood: D.MOOD0, results: [],
   aim: 0, gauge: { on: false, v: 0, dir: 1, fixed: null }, clock: CLOCK, ff: 1, paused: false, aimHold: 0, said: {},
   boss: null, me: null, sweat: false, over: false, t: 0,
 }
 let H = null // いまのホール
+const LANGS = ['ja', 'en', 'ko']
+const K3 = (ja, en, ko) => ({ ja, en, ko })[S.lang]
 const T = k => D.TXT[S.lang][k] ?? D.TXT.ja[k] ?? k
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '')
 const pickR = a => a[Math.floor(S.rng() * a.length)]
@@ -434,6 +437,7 @@ function stepParts() {
 // ---------- 画面と文言
 function go(v) {
   S.view = v
+  { const lb = $('#bLang'); if (lb) { lb.hidden = v === 'vPlay'; if (lb.hidden && window.__lm) window.__lm.open(false) } }   // 言語ボタンは遊び中は隠す（地球アイコン＋一覧で幅が広がり、上の表示に重なるため）
   for (const id of ['vTitle', 'vHow', 'vPlay', 'vResult']) $('#' + id).hidden = id !== v
   Snd.setTrack(v === 'vPlay' ? 'play' : v === 'vResult' ? (S.resTrack || 'win') : 'title')
 }
@@ -441,11 +445,12 @@ function applyLang() {
   document.documentElement.lang = S.lang
   for (const el of $$('[data-t]')) el.innerHTML = T(el.dataset.t)
   for (const el of $$('[data-aria]')) el.setAttribute('aria-label', T(el.dataset.aria))
-  $('#logoMain').innerHTML = S.lang === 'ja' ? '忖度<b>ゴルフ</b>' : 'LET THE<br><b>BOSS WIN</b>'
-  $('#langTxt').textContent = S.lang === 'ja' ? 'EN' : 'JA'
+  $('#logoMain').innerHTML = K3('忖度<b>ゴルフ</b>', 'LET THE<br><b>BOSS WIN</b>', '알아서 기는<br><b>골프</b>')
+  if (window.__lm) window.__lm.refresh()
+  { const t0 = document.documentElement.dataset.t0 || (document.documentElement.dataset.t0 = document.title); document.title = S.lang === 'ko' ? T('title') : t0 }
   $('#howCtl').innerHTML = isTouch ? T('howSp') + '<br>' + T('howPc') : T('howPc') + '<br>' + T('howSp')
   $('#figBoss').textContent = T('bossBall'); $('#figYou').textContent = T('yourBall')
-  setLabel(bossSet, S.lang === 'ja' ? '部長' : 'BOSS', '#e0303a'); setLabel(mySet, S.lang === 'ja' ? 'あなた' : 'YOU', '#2c6fd6')
+  setLabel(bossSet, K3('部長', 'BOSS', '부장'), '#e0303a'); setLabel(mySet, K3('あなた', 'YOU', '나'), '#2c6fd6')
   if (S.view === 'vPlay' && H) refreshHud()
   if (S.view === 'vResult' && S.final) fillResult(false)
 }
@@ -473,7 +478,7 @@ const yd = v => v >= 100 ? v.toFixed(0) : v.toFixed(1)
 
 function relWord(ang) { // 自分の向きから見た方角の言葉
   const k = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8
-  return (S.lang === 'ja' ? ['奥へ', '右奥へ', '右へ', '右手前へ', '手前へ', '左手前へ', '左へ', '左奥へ'] : ['away', 'right-away', 'right', 'right-toward', 'toward you', 'left-toward', 'left', 'left-away'])[k]
+  return K3(['奥へ', '右奥へ', '右へ', '右手前へ', '手前へ', '左手前へ', '左へ', '左奥へ'], ['away', 'right-away', 'right', 'right-toward', 'toward you', 'left-toward', 'left', 'left-away'], ['안쪽으로', '오른쪽 안쪽으로', '오른쪽으로', '오른쪽 앞으로', '앞으로', '왼쪽 앞으로', '왼쪽으로', '왼쪽 안쪽으로'])[k]
 }
 function refreshHud() {
   $('#holeChip').innerHTML = `<span>${T('hole')} ${H.i + 1}/5</span><b>${H.D.toFixed(0)}<small>y</small></b>`
@@ -579,9 +584,9 @@ function onBallEvents(b, prev, who) {
     if (e === 'water') { burst(wx, 0.2, wz, 70, 0xbfe8ff, 8, 22, 40, 1.4); burst(wx, 0.2, wz, 30, 0x3aa0d8, 4, 30, 40, 1.6); Snd.sfx('splash'); banner(T('pond'), '', 'v-pond') }
     else if (e === 'sand') { burst(wx, 0.2, wz, 50, 0xf1dfa8, 6, 12, 30, 1); Snd.sfx('sand'); banner(T('sand'), '', 'v-sand') }
     else if (e === 'land') Snd.sfx('land', 0.8)
-    else if (e === 'tree') { burst(wx, b.y, wz, 25, 0x3c8c3a, 5, 6, 12, 1.2); Snd.sfx('tree'); banner(S.lang === 'ja' ? 'カーン！' : 'BONK!', '', 'v-sand') }
-    else if (e === 'cart') { Snd.sfx('clang'); burst(wx, b.y + 1, wz, 20, 0xffffff, 5, 8, 20, 0.8); banner(S.lang === 'ja' ? 'ゴンッ！' : 'CLANG!', S.lang === 'ja' ? 'カートのおじさん「あぶねえ！」' : 'Cart guy: "WATCH IT!"', 'v-sand') }
-    else if (e === 'house') { Snd.sfx('glass'); burst(wx, b.y + 1, wz, 60, 0xcdeeff, 9, 10, 25, 1.4); banner(S.lang === 'ja' ? 'ガシャーン！' : 'CRASH!', S.lang === 'ja' ? 'クラブハウスの窓が…' : 'The clubhouse window...', 'v-sand'); S.flash = 0.6 }
+    else if (e === 'tree') { burst(wx, b.y, wz, 25, 0x3c8c3a, 5, 6, 12, 1.2); Snd.sfx('tree'); banner(K3('カーン！', 'BONK!', '깡!'), '', 'v-sand') }
+    else if (e === 'cart') { Snd.sfx('clang'); burst(wx, b.y + 1, wz, 20, 0xffffff, 5, 8, 20, 0.8); banner(K3('ゴンッ！', 'CLANG!', '쿵!'), K3('カートのおじさん「あぶねえ！」', 'Cart guy: "WATCH IT!"', '카트 아저씨 “위험해!”'), 'v-sand') }
+    else if (e === 'house') { Snd.sfx('glass'); burst(wx, b.y + 1, wz, 60, 0xcdeeff, 9, 10, 25, 1.4); banner(K3('ガシャーン！', 'CRASH!', '와장창!'), K3('クラブハウスの窓が…', 'The clubhouse window...', '클럽하우스 창문이…'), 'v-sand'); S.flash = 0.6 }
     else if (e === 'cup') { Snd.sfx('cup'); banner(T('holed'), '', 'v-holed') }
   }
 }
@@ -805,8 +810,8 @@ try { document.fonts.ready.then(() => fitHanko()); document.fonts.addEventListen
 function fillResult(anim) {
   const f = S.final
   if (f.lineLang !== S.lang) { f.line = pick(D.BOSS[S.lang][f.lineKey]); f.lineLang = S.lang }
-  $('#oTo').textContent = S.lang === 'ja' ? 'あなた 殿' : 'To: You'
-  $('#oPos').textContent = S.lang === 'ja' ? f.ord.ja : f.ord.en
+  $('#oTo').textContent = K3('あなた 殿', 'To: You', '당신 귀하')
+  $('#oPos').textContent = f.ord[S.lang]
   $('#oEnd').textContent = T('orderEnd') || ''
   const [a, b] = danLabel(f); $('#rDan').textContent = a; $('#rDanU').textContent = b
   $('#rDan').style.fontSize = a.length > 2 ? '0.62em' : ''
@@ -840,7 +845,7 @@ async function saveImage(share = true) {
   // 部長の顔と一言
   { const fc = document.createElement('canvas'); fc.width = fc.height = 240; drawFace(fc.getContext('2d'), 240, S.bossExpr || 'smug', 0.3, { portrait: true })
     x.save(); x.beginPath(); x.arc(930, 330, 104, 0, 7); x.fillStyle = '#ffe9c9'; x.fill(); x.lineWidth = 8; x.strokeStyle = '#fff'; x.stroke(); x.drawImage(fc, 820, 220, 220, 220); x.restore()
-    const line = S.final.line || ''; x.font = "900 34px 'M PLUS Rounded 1c',sans-serif"; const lw = Math.min(560, x.measureText(line).width + 44)
+    const line = S.final.line || ''; x.font = "900 34px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; const lw = Math.min(560, x.measureText(line).width + 44)
     x.fillStyle = '#fff'; x.strokeStyle = '#1f1a17'; x.lineWidth = 5; x.beginPath(); x.roundRect(810 - lw, 446, lw, 66, 20); x.fill(); x.stroke()
     x.beginPath(); x.moveTo(790, 452); x.lineTo(860, 420); x.lineTo(820, 470); x.fill()
     x.fillStyle = '#1f1a17'; x.textAlign = 'center'; x.textBaseline = 'middle'; fitText(x, line, 810 - lw / 2, 480, lw - 30); x.textAlign = 'left'; x.textBaseline = 'alphabetic' }
@@ -848,37 +853,37 @@ async function saveImage(share = true) {
   x.fillStyle = '#14243a'; x.fillRect(0, 640, W, Hh - 640)
   // ロゴ
   x.textAlign = 'left'; x.textBaseline = 'alphabetic'
-  x.font = "900 30px 'M PLUS Rounded 1c',sans-serif"; x.fillStyle = '#d8262e'; x.fillRect(48, 44, x.measureText(T('company')).width + 32, 48); x.fillStyle = '#fff'; x.fillText(T('company'), 64, 79)
-  x.font = "110px 'Dela Gothic One',sans-serif"; x.lineWidth = 14; x.strokeStyle = '#1f1a17'; x.lineJoin = 'round'
-  const tl = S.lang === 'ja' ? '忖度ゴルフ' : 'LET THE BOSS WIN'; if (S.lang === 'en') x.font = "84px 'Dela Gothic One',sans-serif"
+  x.font = "900 30px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillStyle = '#d8262e'; x.fillRect(48, 44, x.measureText(T('company')).width + 32, 48); x.fillStyle = '#fff'; x.fillText(T('company'), 64, 79)
+  x.font = "110px 'Dela Gothic One','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.lineWidth = 14; x.strokeStyle = '#1f1a17'; x.lineJoin = 'round'
+  const tl = K3('忖度ゴルフ', 'LET THE BOSS WIN', '알아서 기는 골프'); if (S.lang === 'en') x.font = "84px 'Dela Gothic One','Gothic A1','Apple SD Gothic Neo',sans-serif"
   x.strokeText(tl, 48, 200); x.fillStyle = '#fff'; x.fillText(tl, 48, 200)
   // 辞令
   const ox = 60, oy = 600, ow = W - 120, oh = 470
   x.save(); x.translate(W / 2, oy + oh / 2); x.rotate(-0.012); x.translate(-W / 2, -(oy + oh / 2))
   x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(ox + 10, oy + 14, ow, oh)
   x.fillStyle = '#fffaf0'; x.fillRect(ox, oy, ow, oh); x.strokeStyle = '#c9b48c'; x.lineWidth = 4; x.strokeRect(ox + 14, oy + 14, ow - 28, oh - 28); x.lineWidth = 2; x.strokeRect(ox + 24, oy + 24, ow - 48, oh - 48)
-  x.textAlign = 'center'; x.fillStyle = '#1f1a17'; x.font = "64px 'Dela Gothic One',sans-serif"; x.fillText(S.lang === 'ja' ? '辞　令' : 'PERSONNEL ORDER', W / 2, oy + 104)
-  x.font = "900 26px 'M PLUS Rounded 1c',sans-serif"; x.fillStyle = '#6b5d50'; x.fillText(T('company'), W / 2, oy + 146)
-  x.textAlign = 'left'; x.fillStyle = '#1f1a17'; x.font = "900 34px 'M PLUS Rounded 1c',sans-serif"; x.fillText(S.lang === 'ja' ? 'あなた 殿' : 'To: You', ox + 60, oy + 210)
+  x.textAlign = 'center'; x.fillStyle = '#1f1a17'; x.font = "64px 'Dela Gothic One','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillText(K3('辞　令', 'PERSONNEL ORDER', '인 사 발 령'), W / 2, oy + 104)
+  x.font = "900 26px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillStyle = '#6b5d50'; x.fillText(T('company'), W / 2, oy + 146)
+  x.textAlign = 'left'; x.fillStyle = '#1f1a17'; x.font = "900 34px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillText(K3('あなた 殿', 'To: You', '당신 귀하'), ox + 60, oy + 210)
   x.textAlign = 'center'; x.fillStyle = '#8e1218'
-  const pos = S.lang === 'ja' ? f.ord.ja : f.ord.en
-  wrapText(x, pos, W / 2, oy + 300, ow - 140, 54, "60px 'Dela Gothic One',sans-serif", 2)
-  x.fillStyle = '#1f1a17'; x.font = "900 32px 'M PLUS Rounded 1c',sans-serif"; x.textAlign = 'right'; if (T('orderEnd')) x.fillText(T('orderEnd'), ox + ow - 220, oy + 410)
-  x.textAlign = 'left'; x.font = "800 24px 'M PLUS Rounded 1c',sans-serif"; x.fillStyle = '#6b5d50'; x.fillText(T('date'), ox + 60, oy + 430)
+  const pos = f.ord[S.lang]
+  wrapText(x, pos, W / 2, oy + 300, ow - 140, 54, "60px 'Dela Gothic One','Gothic A1','Apple SD Gothic Neo',sans-serif", 2)
+  x.fillStyle = '#1f1a17'; x.font = "900 32px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.textAlign = 'right'; if (T('orderEnd')) x.fillText(T('orderEnd'), ox + ow - 220, oy + 410)
+  x.textAlign = 'left'; x.font = "800 24px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillStyle = '#6b5d50'; x.fillText(T('date'), ox + 60, oy + 430)
   // ハンコ
   x.save(); x.translate(ox + ow - 140, oy + 140); x.rotate(-0.25); x.strokeStyle = x.fillStyle = f.ord.stamp === 'big' ? '#c4142e' : '#d8262e'; x.globalAlpha = 0.9
   x.lineWidth = 10; x.beginPath(); x.arc(0, 0, 96, 0, 7); x.stroke(); x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 80, 0, 7); x.stroke()
-  x.textAlign = 'center'; x.textBaseline = 'middle'; const stx = T('stamp_' + f.ord.stamp); x.font = `${S.lang === 'ja' ? (stx.length > 2 ? 46 : 60) : 30}px 'Dela Gothic One',sans-serif`; x.fillText(stx, 0, 4); x.restore()
+  x.textAlign = 'center'; x.textBaseline = 'middle'; const stx = T('stamp_' + f.ord.stamp); x.font = `${S.lang !== 'en' ? (stx.length > 2 ? 46 : 60) : 30}px 'Dela Gothic One','Gothic A1','Apple SD Gothic Neo',sans-serif`; x.fillText(stx, 0, 4); x.restore()
   x.restore()
   // 段位と機嫌
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#cfe0f5'; x.font = "900 28px 'M PLUS Rounded 1c',sans-serif"; x.fillText(T('dan'), 70, 1150)
-  const [da, db] = danLabel(f); x.fillStyle = '#ffc53d'; x.font = "96px 'Dela Gothic One',sans-serif"; x.fillText(da, 70, 1250); const dw = x.measureText(da).width
-  x.fillStyle = '#fff'; x.font = "900 40px 'M PLUS Rounded 1c',sans-serif"; x.fillText(db, 80 + dw, 1250)
-  x.fillStyle = '#cfe0f5'; x.font = "900 26px 'M PLUS Rounded 1c',sans-serif"; x.fillText(`${T('mood')} ${f.mood}/100`, 470, 1150)
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#cfe0f5'; x.font = "900 28px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillText(T('dan'), 70, 1150)
+  const [da, db] = danLabel(f); x.fillStyle = '#ffc53d'; x.font = "96px 'Dela Gothic One','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillText(da, 70, 1250); const dw = x.measureText(da).width
+  x.fillStyle = '#fff'; x.font = "900 40px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillText(db, 80 + dw, 1250)
+  x.fillStyle = '#cfe0f5'; x.font = "900 26px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillText(`${T('mood')} ${f.mood}/100`, 470, 1150)
   x.fillStyle = 'rgba(255,255,255,.2)'; x.beginPath(); x.roundRect(470, 1168, 540, 26, 13); x.fill()
   const mg = x.createLinearGradient(470, 0, 1010, 0); mg.addColorStop(0, '#4a8de8'); mg.addColorStop(0.5, '#5fd36b'); mg.addColorStop(1, '#ffc53d'); x.fillStyle = f.mood < 30 ? '#e8484a' : mg; x.beginPath(); x.roundRect(470, 1168, Math.max(26, 540 * f.mood / 100), 26, 13); x.fill()
-  S.results.forEach((r, i) => { const c = r.v === 'tight' || r.v === 'perfect' ? '#c99a12' : r.v === 'good' ? '#2f8d48' : r.v === 'hiyari' || r.v === 'loose' ? '#566477' : '#a8303a'; x.fillStyle = c; x.beginPath(); x.roundRect(470 + i * 110, 1212, 100, 52, 10); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = "900 24px 'M PLUS Rounded 1c',sans-serif"; x.fillText(r.tB !== r.tP ? '--' : (r.m >= 0 ? '+' : '') + yd(r.m), 520 + i * 110, 1247); x.textAlign = 'left' })
-  x.fillStyle = '#8fa6c2'; x.font = "800 24px 'M PLUS Rounded 1c',sans-serif"; x.textAlign = 'center'; x.fillText('tom3games.github.io/sontaku-golf', W / 2, 1318)
+  S.results.forEach((r, i) => { const c = r.v === 'tight' || r.v === 'perfect' ? '#c99a12' : r.v === 'good' ? '#2f8d48' : r.v === 'hiyari' || r.v === 'loose' ? '#566477' : '#a8303a'; x.fillStyle = c; x.beginPath(); x.roundRect(470 + i * 110, 1212, 100, 52, 10); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = "900 24px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.fillText(r.tB !== r.tP ? '--' : (r.m >= 0 ? '+' : '') + yd(r.m), 520 + i * 110, 1247); x.textAlign = 'left' })
+  x.fillStyle = '#8fa6c2'; x.font = "800 24px 'M PLUS Rounded 1c','Gothic A1','Apple SD Gothic Neo',sans-serif"; x.textAlign = 'center'; x.fillText('tom3games.github.io/sontaku-golf', W / 2, 1318)
   const blob = await new Promise(r => c.toBlob(r, 'image/png'))
   S.lastImage = { w: c.width, h: c.height, size: blob ? blob.size : 0 }
   if (!share) return blob
@@ -939,10 +944,10 @@ on('#bHowBack', () => { Snd.sfx('tap'); go('vTitle') })
 on('#bAgain', () => startGame())
 // Xでポスト: クリックの同期処理内で開く（ポップアップブロック回避）
 const PUB_URL = 'https://tom3games.github.io/sontaku-golf/'
-function xText() { const f = S.final; if (!f) return ''; const [a, b] = danLabel(f); return T('xText').replace('{dan}', a + b).replace('{pos}', S.lang === 'ja' ? f.ord.ja : f.ord.en) }
+function xText() { const f = S.final; if (!f) return ''; const [a, b] = danLabel(f); return T('xText').replace('{dan}', a + b).replace('{pos}', f.ord[S.lang]) }
 function xUrl() { return 'https://x.com/intent/post?text=' + encodeURIComponent(xText()) + '&url=' + encodeURIComponent(PUB_URL) }
 on('#bX', () => { window.open(xUrl(), '_blank', 'noopener') })
-on('#bLang', () => { S.lang = S.lang === 'ja' ? 'en' : 'ja'; store.set('lang', S.lang); applyLang() })
+window.__lm = LangMenu($('#bLang'), { langs: LANGS, get: () => S.lang, set: l => { S.lang = l; store.set('lang', S.lang); applyLang() } })
 on('#bMute', () => { Snd.setMute(!Snd.muted); $('#icOn').hidden = Snd.muted; $('#icOff').hidden = !Snd.muted; store.set('mute', Snd.muted ? '1' : '0') })
 function toTitle() {
   setPhase('none'); H = buildHole(0); showHole(H); bossSet.g.visible = mySet.g.visible = false; bossSet.trail.visible = mySet.trail.visible = false; ringG.visible = false; aimLine.visible = false
